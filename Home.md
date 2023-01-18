@@ -1,15 +1,15 @@
 Welcome to the SpringCloudGatewaySpringsecurity-Keycloak wiki!
 
-Introduction:
+**Introduction:**
 Keycloak is an open source software product to allow single sign-on with Identity and Access Management aimed at modern applications and services, which provides identity and access management.
 Keycloak supports various features like user registration, social media logins, 2-factor authentication, LDAP integration, etc. Apart from its various integration, it also provides some easy ways to customize user login UIs, forgot password option, email login option.
 
-Keycloak Concept
+**Keycloak Concept**
 
 Realm: You can think of realm as a tenant. so the first thing you will want to do is create a realm for your application and users. A realm is fully isolated (in terms of configuration, users, roles, etc.) from other realms. Because of this, you can create one realm for internal applications and your employees and another realm for external applications and customers.
 Client: Clients are entities that can request Keycloak to authenticate a user. Most often, clients are web, mobile and native applications that want to use Keycloak to secure themselves and provide a single sign-on solution.
 Client Scope: allows creating re-usable groups of claims that are added to tokens issued to a client. You can also define an optional client scope. In this way, you should specify the optional claim with the scope parameter.
-Prerequsities
+**Prerequsities**
 • I'm going to use the Keycloak cloud environment to run an example of the Keycloak server. You can learn how to build a keycloak docker service in the keycloak-in-docker post.
 • The Keycloak server will be available under the http://localhost:8024/auth/  url. The admin credentials are keycloak:keycloak.
 Roles in Keycloak
@@ -27,13 +27,14 @@ Point to the top of the left pane.
 Click Add Realm.
 
 Enter a name for the realm.
-
 Click Create.
 Creating an Application with Spring Cloud Gateway
 Let’s go to https://start.spring.io/  and create an application with the following dependencies.
 • Gateway
 • OAuth2 Client
 Once you generate and download the application, we will create a simple RestController as follows:-
+
+
 //
 @RestController
 public class Controller {
@@ -44,6 +45,8 @@ return principal.getName();
 }
 }
 //
+
+
 
 Here we are returning the name (Id of the Keycloak user) from the principal Object which is created by spring security once the user logs in.
 Now, let's protect this endpoint with a security configuration.
@@ -60,7 +63,6 @@ Setting Provider Properties
 To set the provider, we need the issuer-URI. For this, you need to go back to your realm setting section and under the “General” tab, you have endpoints. Click on the “OpenId Endpoint Configuration” link and you should get a JSON, containing all the required information. E.g, for the realm we just created, here is a small snippet of the output.
 
 You then set the issuer URI for a provider name called “my-keycloak-provider” like the following.
-Screenshot (80).png
 
 Note: The provider name can be a custom value, but you need to use this exact name while using it in the client registration properties.
 
@@ -72,18 +74,13 @@ With all the configuration done, Let’s start the application.
 
 Starting the application
 Since we set gateway application to server.port=9090, the application starts at 9090. When we open http://localhost:9090/  on the web browser, It immediately redirects to the login page from Keycloak as we are querying the root resource.
-Screenshot (81).png
 
 Understanding the OAuth2 Open ID Connect Flow:
 In the diagram below, I have summarised the flow of how the OAuth2 Connect ID flow works. It starts off with the user requesting a resource, then authenticates itself and gets a response once he is identified.
 
-Screenshot (82).png
-
 The OAuth2 flow is up to the request to get the access token. Once you get the access token, the application makes a request to get the user details. This part belongs to OpenId Connect to get the identity of the user.
 So with this, we were able to integrate the Spring Cloud Gateway with Keycloak and set up OAuth2 OpenId Connect to authenticate the user.
 Next, we will integrate a backend service to this API Gateway as an OAuth2 resource server and check the user for authorization. This will be in the next article I am currently working on.
-
-Screenshot (76).png
 
 Adding a custom keycloak role to the user:
 Let’s add a role to the user in order to allow it to access the resource server.
@@ -100,14 +97,12 @@ Screenshot (83).png
 
 Here I am protecting the GET call with the “product_read” role which we had created in Keycloak. This means if the user can access the resource only if it has the role “product_read”.
 Next, We will add some properties to application.yaml
-Screenshot (84).png
 
 We can get this JWK URI from the “OpenId Connect Configuration” on the realm settings page. This JWK URI is required to validate the JWT token that comes in with the request.
 Next, let’s set up the security configuration.
 Screenshot (85).png
 Here, we have added the@EnableGlobalMethodSecurity annotation, to enable method-level security in our application. We then create a custom authorities converter. This converter will take out the keycloak roles (that are set as claims) from the JWT token and set them as authorities in spring security for role-based access.
 Let’s look at the converter code
-Screenshot (85).png
 
 In this converter, we extract the “realmaccess” claims and then convert them to roles, using the ROLE as a prefix. Spring security requires this prefix to interpret them as roles.
 The JWT payload has two parts, the “realm_access” and the “scope”. By default, the OAuth2 resource server JWT converter uses the “scope” claims. But these claims are part of the client scope i.e the client that was used in the API Gateway. If you go to the “Client Scopes” section in the client’s setting in Keycloak, you would find these scopes.
@@ -124,7 +119,7 @@ With these properties, we are set to now run both the applications, i.e the API 
 
 Running the Applications:
 
-First build the project
+**Build the project**
 
 mvn clean install
 You can start the API Gateway and product service application using the commands.
@@ -134,7 +129,6 @@ java -jar target/spring-cloud-gateway-keycloak-oauth2-0.0.1-SNAPSHOT.jar_
 java -jar target/product-service-0.0.1-SNAPSHOT.jar_
 
 The API Gateway runs at 9090 and the product service runs at 9191. Now let's go to the browser and call the following URL localhost:9090/product. On accessing the product resource from the API Gateway, we are redirected to the keycloak login page which is running at management cloud .
-Screenshot (86).png
 
 Once you log in, you get the response from the resource server containing the User Id from Keycloak.
 
